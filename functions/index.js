@@ -21,6 +21,11 @@ const MAX_LEVEL = 100;
 const DAILY_COINS = 50;
 const WEEKLY_STREAK_BONUS = 500;
 
+const PLAY_SESSION_TIMEOUT_MS = 120000;
+const PLAY_HEARTBEAT_MIN_INTERVAL_MS = 45000;
+const PLAY_HEARTBEAT_MAX_SECONDS = 90;
+const PLAY_INTERVAL_SECONDS = 600;
+
 const ALLOWED_COIN_REWARDS = [
   100, 250, 500, 1000, 2000, 5000
 ];
@@ -75,6 +80,12 @@ const achievementReceiptRef = (uid, id) =>
     .doc(uid)
     .collection('items')
     .doc(id);
+
+const playSessionRef = (uid, sessionId) =>
+  db.collection('playSessions')
+    .doc(uid)
+    .collection('sessions')
+    .doc(sessionId);
 
 const achievementQueueRef = (uid, eventId) => {
   const key = crypto.createHash('sha256')
@@ -423,6 +434,13 @@ function buildDefaultPlayer(uid, email = null, displayName = 'Player') {
     lastCheckInDate: null,
     activeXpBoost: null,
     activeCoinsBoost: null,
+
+    // Play session tracking.
+    activePlaySessionId: null,
+    totalPlayActivitySeconds: 0,
+    playTimeRemainderSeconds: 0,
+    playTimeIntervalsPending: 0,
+
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp()
   };
@@ -671,6 +689,302 @@ exports.dailyCheckIn =
       };
     });
   });
+
+// ------------------------------------
+// PLAY SESSION SYSTEM
+// ------------------------------------
+
+// Starts a server-timestamped activity session.
+// Heartbeats measure reported activity intervals only.
+// They do NOT prove that gameplay actually occurred.
+
+exports.startPlaySession =
+  onCall({ region: REGION }, async (request) => {
+    const uid = requireAuth(request);
+    const sessionId = crypto.randomBytes(16).toString('hex');
+    const now = Date.now();
+
+    const pRef = playerRef(uid);
+    const newSessionRef = playSessionRef(uid, sessionId);
+
+    return db.runTransaction(async (transaction) => {
+      const playerSnapshot = await transaction.get(pRef);
+
+      if (!playerSnapshot.exists) {
+        throw new HttpsError(
+          'failed-precondition',
+          'Player profile is missing.'
+        );
+      }
+
+      const player = playerSnapshot.data();
+      const activeId = player.activePlaySessionId || null;
+
+      if (activeId) {
+        const oldSessionRef = playSessionRef(uid, activeId);
+        const oldSessionSnapshot =
+          await transaction.get(oldSessionRef);
+
+        if (
+          oldSessionSnapshot.exists &&
+          oldSessionSnapshot.data().status === 'active'
+        ) {
+          const oldSession = oldSessionSnapshot.data();
+          const lastHeartbeat =
+            oldSession.lastHeartbeatAt?.toMillis?.() || 0;
+
+          if (now - lastHeartbeat <= PLAY_SESSION_TIMEOUT_MS) {
+            throw new HttpsError(
+              'failed-precondition',
+              'An active play session already exists.'
+            );
+          }
+
+          transaction.update(oldSessionRef, {
+            status: 'expired',
+            endedAt: Timestamp.fromMillis(now)
+          });
+        }
+      }
+
+      transaction.create(newSessionRef, {
+        uid,
+        status: 'active',
+        activeSeconds: 0,
+        startedAt: Timestamp.fromMillis(now),
+        lastHeartbeatAt: Timestamp.fromMillis(now)
+      });
+
+      transaction.update(pRef, {
+        activePlaySessionId: sessionId,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+
+      return {
+        success: true,
+        sessionId
+      };
+    });
+  });
+
+// Sends a heartbeat approximately once every 60 seconds.
+exports.heartbeatPlaySession =
+  onCall({ region: REGION }, async (request) => {
+    const uid = requireAuth(request);
+    const sessionId = request.data?.sessionId;
+
+    if (
+      typeof sessionId !== 'string' ||
+      !/^[a-f0-9]{32}$/.test(sessionId)
+    ) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Invalid session ID.'
+      );
+    }
+
+    const pRef = playerRef(uid);
+    const sRef = playSessionRef(uid, sessionId);
+    const now = Date.now();
+
+    return db.runTransaction(async (transaction) => {
+      const playerSnapshot = await transaction.get(pRef);
+      const sessionSnapshot = await transaction.get(sRef);
+
+      if (!playerSnapshot.exists || !sessionSnapshot.exists) {
+        throw new HttpsError(
+          'not-found',
+          'Play session not found.'
+        );
+      }
+
+      const player = playerSnapshot.data();
+      const session = sessionSnapshot.data();
+
+      if (
+        player.activePlaySessionId !== sessionId ||
+        session.status !== 'active'
+      ) {
+        throw new HttpsError(
+          'failed-precondition',
+          'This play session is no longer active.'
+        );
+      }
+
+      const lastHeartbeat =
+        session.lastHeartbeatAt?.toMillis?.() || 0;
+
+      const elapsedMs = now - lastHeartbeat;
+
+      if (
+        elapsedMs > PLAY_SESSION_TIMEOUT_MS ||
+        elapsedMs < 0
+      ) {
+        transaction.update(sRef, {
+          status: 'expired',
+          endedAt: Timestamp.fromMillis(now)
+        });
+
+        transaction.update(pRef, {
+          activePlaySessionId: FieldValue.delete(),
+          updatedAt: FieldValue.serverTimestamp()
+        });
+
+        return {
+          success: false,
+          expired: true,
+          addedSeconds: 0
+        };
+      }
+
+      if (elapsedMs < PLAY_HEARTBEAT_MIN_INTERVAL_MS) {
+        return {
+          success: true,
+          addedSeconds: 0,
+          nextHeartbeatAfterSeconds: 45
+        };
+      }
+
+      const addedSeconds = Math.min(
+        PLAY_HEARTBEAT_MAX_SECONDS,
+        Math.floor(elapsedMs / 1000)
+      );
+
+      transaction.update(sRef, {
+        activeSeconds:
+          (Number(session.activeSeconds) || 0) + addedSeconds,
+        lastHeartbeatAt: Timestamp.fromMillis(now)
+      });
+
+      return {
+        success: true,
+        addedSeconds
+      };
+    });
+  });
+
+// Ends a session and saves completed 10-minute activity intervals.
+exports.endPlaySession =
+  onCall({ region: REGION }, async (request) => {
+    const uid = requireAuth(request);
+    const sessionId = request.data?.sessionId;
+
+    if (
+      typeof sessionId !== 'string' ||
+      !/^[a-f0-9]{32}$/.test(sessionId)
+    ) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Invalid session ID.'
+      );
+    }
+
+    const pRef = playerRef(uid);
+    const sRef = playSessionRef(uid, sessionId);
+    const now = Date.now();
+
+    return db.runTransaction(async (transaction) => {
+      const playerSnapshot = await transaction.get(pRef);
+      const sessionSnapshot = await transaction.get(sRef);
+
+      if (!playerSnapshot.exists || !sessionSnapshot.exists) {
+        throw new HttpsError(
+          'not-found',
+          'Play session not found.'
+        );
+      }
+
+      const player = playerSnapshot.data();
+      const session = sessionSnapshot.data();
+
+      if (session.status === 'ended') {
+        return {
+          success: true,
+          alreadyEnded: true,
+          activeSeconds: session.activeSeconds || 0
+        };
+      }
+
+      if (session.status !== 'active') {
+        return {
+          success: false,
+          expired: true
+        };
+      }
+
+      if (player.activePlaySessionId !== sessionId) {
+        throw new HttpsError(
+          'failed-precondition',
+          'This is not the active play session.'
+        );
+      }
+
+      const lastHeartbeat =
+        session.lastHeartbeatAt?.toMillis?.() || 0;
+
+      const elapsedMs = now - lastHeartbeat;
+
+      let finalSeconds = 0;
+
+      if (
+        elapsedMs >= 0 &&
+        elapsedMs <= PLAY_SESSION_TIMEOUT_MS
+      ) {
+        finalSeconds = Math.min(
+          PLAY_HEARTBEAT_MAX_SECONDS,
+          Math.floor(elapsedMs / 1000)
+        );
+      }
+
+      const sessionSeconds =
+        (Number(session.activeSeconds) || 0) + finalSeconds;
+
+      const previousRemainder = Math.max(
+        0,
+        Number(player.playTimeRemainderSeconds) || 0
+      );
+
+      const combinedSeconds =
+        previousRemainder + sessionSeconds;
+
+      const completedIntervals =
+        Math.floor(combinedSeconds / PLAY_INTERVAL_SECONDS);
+
+      const remainingSeconds =
+        combinedSeconds % PLAY_INTERVAL_SECONDS;
+
+      transaction.update(sRef, {
+        status: 'ended',
+        activeSeconds: sessionSeconds,
+        completedIntervals,
+        endedAt: Timestamp.fromMillis(now)
+      });
+
+      transaction.update(pRef, {
+        activePlaySessionId: FieldValue.delete(),
+
+        totalPlayActivitySeconds:
+          (Number(player.totalPlayActivitySeconds) || 0) +
+          sessionSeconds,
+
+        playTimeRemainderSeconds: remainingSeconds,
+
+        playTimeIntervalsPending:
+          (Number(player.playTimeIntervalsPending) || 0) +
+          completedIntervals,
+
+        updatedAt: FieldValue.serverTimestamp()
+      });
+
+      return {
+        success: true,
+        activeSeconds: sessionSeconds,
+        completedIntervals,
+        remainingSeconds
+      };
+    });
+  });
+
 // ------------------------------------
 // ACHIEVEMENT ENGINE
 // ------------------------------------
@@ -933,19 +1247,6 @@ async function awardAchievementEvent(
         );
       }
 
-      if (secretUnlocked) {
-        transaction.create(
-          secretRef,
-          {
-            achievementId: SECRET_ACHIEVEMENT.id,
-            title: SECRET_ACHIEVEMENT.title,
-            rarity: 'Secret',
-            reward: SECRET_ACHIEVEMENT.reward,
-            completedAt: FieldValue.serverTimestamp()
-          }
-        );
-      }
-
       if (
         unlocked > 0 &&
         eventName !== 'achievements_completed'
@@ -1042,6 +1343,7 @@ exports.processAchievementEventQueue =
       await snapshot.ref.delete();
     }
   );
+
 // ------------------------------------
 // ADMIN: GRANT XP
 // ------------------------------------
@@ -1282,7 +1584,9 @@ exports.activateCoinsBoost =
       request.data?.boostId,
       'coins_boost'
     );
-  });// ------------------------------------
+  });
+
+// ------------------------------------
 // ADMIN: CREATE ONE-TIME REDEEM CODE
 // ------------------------------------
 
