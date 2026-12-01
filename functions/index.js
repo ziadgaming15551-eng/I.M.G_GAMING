@@ -397,7 +397,281 @@ async function verifyAdmin(uid) {
       'Admin access required.'
     );
   }
-}// ------------------------------------
+}
+
+// ------------------------------------
+// PLAYER PROFILE CREATION
+// PROFILE UPDATE AND DAILY CHECK-IN
+// ------------------------------------
+
+function buildDefaultPlayer(uid, email = null, displayName = 'Player') {
+  const cleanName = String(displayName || 'Player').trim().slice(0, 24);
+
+  return {
+    uid,
+    email,
+    displayName: cleanName.length >= 2 ? cleanName : 'Player',
+    avatarId: 'default',
+    profileVisibility: 'limited',
+    level: 1,
+    xp: 0,
+    totalXp: 0,
+    xpToNextLevel: 100,
+    coins: 0,
+    achievementsCompleted: 0,
+    attendanceStreak: 0,
+    lastCheckInDate: null,
+    activeXpBoost: null,
+    activeCoinsBoost: null,
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  };
+}
+
+exports.createPlayerProfile =
+  functionsV1.region(REGION).auth.user().onCreate(async (user) => {
+    const uid = user.uid;
+    const pRef = playerRef(uid);
+
+    await db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(pRef);
+
+      if (!snapshot.exists) {
+        const player = buildDefaultPlayer(
+          uid,
+          user.email || null,
+          user.displayName || 'Player'
+        );
+
+        transaction.create(pRef, player);
+        addPublicRankingWrites(transaction, uid, player);
+      }
+
+      queueAchievementEvent(
+        transaction,
+        uid,
+        'site_login',
+        {
+          eventId: `site-login-${uid}`,
+          amount: 1,
+          value: 1
+        }
+      );
+    });
+  });
+
+// ------------------------------------
+// UPDATE PLAYER PROFILE
+// ------------------------------------
+
+exports.updatePlayerProfile =
+  onCall({ region: REGION }, async (request) => {
+    const uid = requireAuth(request);
+    const displayName = request.data?.displayName;
+    const avatarId = request.data?.avatarId;
+
+    if (
+      displayName !== undefined &&
+      (
+        typeof displayName !== 'string' ||
+        displayName.trim().length < 2 ||
+        displayName.trim().length > 24
+      )
+    ) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Display name must be 2–24 characters.'
+      );
+    }
+
+    if (
+      avatarId !== undefined &&
+      (
+        typeof avatarId !== 'string' ||
+        !/^(default|avatar_(0[0-9]|[1-9][0-9]))$/.test(avatarId)
+      )
+    ) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Invalid avatar ID.'
+      );
+    }
+
+    const pRef = playerRef(uid);
+
+    return db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(pRef);
+      const isNew = !snapshot.exists;
+
+      const current = isNew
+        ? buildDefaultPlayer(
+            uid,
+            request.auth.token.email || null
+          )
+        : snapshot.data();
+
+      const patch = {};
+
+      if (displayName !== undefined) {
+        patch.displayName = displayName.trim();
+      }
+
+      if (avatarId !== undefined) {
+        patch.avatarId = avatarId;
+      }
+
+      const nextPlayer = { ...current, ...patch };
+
+      if (isNew) {
+        transaction.create(pRef, nextPlayer);
+      } else if (Object.keys(patch).length > 0) {
+        transaction.update(pRef, {
+          ...patch,
+          updatedAt: FieldValue.serverTimestamp()
+        });
+      }
+
+      addPublicRankingWrites(transaction, uid, nextPlayer);
+
+      if (isNew) {
+        queueAchievementEvent(transaction, uid, 'site_login', {
+          eventId: `site-login-${uid}`,
+          amount: 1,
+          value: 1
+        });
+      }
+
+      if (
+        displayName !== undefined &&
+        displayName.trim() !== (current.displayName || 'Player')
+      ) {
+        const nameHash = crypto.createHash('sha256')
+          .update(displayName.trim())
+          .digest('hex')
+          .slice(0, 24);
+
+        queueAchievementEvent(transaction, uid, 'display_name_set', {
+          eventId: `display-name-${uid}-${nameHash}`,
+          amount: 1,
+          value: 1
+        });
+      }
+
+      if (
+        avatarId !== undefined &&
+        avatarId !== (current.avatarId || 'default')
+      ) {
+        queueAchievementEvent(transaction, uid, 'avatar_equipped', {
+          eventId: `avatar-equipped-${uid}-${avatarId}`,
+          amount: 1,
+          value: 1
+        });
+      }
+
+      queueAchievementEvent(transaction, uid, 'profile_completed', {
+        eventId: `profile-completed-${uid}`,
+        amount: 1,
+        value: 1
+      });
+
+      return {
+        success: true,
+        created: isNew,
+        displayName: nextPlayer.displayName,
+        avatarId: nextPlayer.avatarId
+      };
+    });
+  });
+
+// ------------------------------------
+// DAILY CHECK-IN
+// ------------------------------------
+
+exports.dailyCheckIn =
+  onCall({ region: REGION }, async (request) => {
+    const uid = requireAuth(request);
+    const pRef = playerRef(uid);
+
+    return db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(pRef);
+
+      if (!snapshot.exists) {
+        throw new HttpsError(
+          'failed-precondition',
+          'Player profile is missing.'
+        );
+      }
+
+      const player = snapshot.data();
+      const today = egyptDate();
+      const previousDate = player.lastCheckInDate || null;
+
+      if (previousDate === today) {
+        return {
+          success: true,
+          alreadyCheckedIn: true,
+          date: today,
+          streak: player.attendanceStreak || 0,
+          coinsAwarded: 0,
+          weeklyBonusAwarded: false
+        };
+      }
+
+      const difference = previousDate
+        ? dayDifference(previousDate, today)
+        : null;
+
+      const streak = difference === 1
+        ? (Number(player.attendanceStreak) || 0) + 1
+        : 1;
+
+      const weeklyBonusAwarded = streak % 7 === 0;
+
+      const baseCoins = DAILY_COINS +
+        (weeklyBonusAwarded ? WEEKLY_STREAK_BONUS : 0);
+
+      const coinsAwarded = grantCoinsInTransaction(
+        player,
+        baseCoins
+      );
+
+      transaction.update(pRef, {
+        coins: (Number(player.coins) || 0) + coinsAwarded,
+        attendanceStreak: streak,
+        lastCheckInDate: today,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+
+      queueAchievementEvent(transaction, uid, 'daily_checkin', {
+        eventId: `daily-checkin-${today}`,
+        amount: 1,
+        value: 1
+      });
+
+      queueAchievementEvent(transaction, uid, 'attendance_streak', {
+        eventId: `attendance-streak-${today}`,
+        amount: 1,
+        value: streak
+      });
+
+      queueAchievementEvent(transaction, uid, 'coins_earned', {
+        eventId: `checkin-coins-${today}`,
+        amount: coinsAwarded,
+        value: coinsAwarded
+      });
+
+      return {
+        success: true,
+        alreadyCheckedIn: false,
+        date: today,
+        streak,
+        baseCoins,
+        coinsAwarded,
+        weeklyBonusAwarded
+      };
+    });
+  });
+// ------------------------------------
 // ACHIEVEMENT ENGINE
 // ------------------------------------
 
@@ -728,7 +1002,47 @@ async function awardAchievementEvent(
   );
 
   return result;
-}// ------------------------------------
+}
+
+// ------------------------------------
+// PROCESS ACHIEVEMENT EVENT QUEUE
+// ------------------------------------
+
+exports.processAchievementEventQueue =
+  onDocumentCreated(
+    {
+      document: 'achievementEventQueue/{eventKey}',
+      region: REGION,
+      retry: true
+    },
+    async (event) => {
+      const snapshot = event.data;
+
+      if (!snapshot) return;
+
+      const queued = snapshot.data();
+
+      if (
+        !queued ||
+        typeof queued.uid !== 'string' ||
+        typeof queued.eventName !== 'string' ||
+        !queued.payload ||
+        typeof queued.payload !== 'object'
+      ) {
+        // Keep malformed records for manual inspection.
+        return;
+      }
+
+      await awardAchievementEvent(
+        queued.uid,
+        queued.eventName,
+        queued.payload
+      );
+
+      await snapshot.ref.delete();
+    }
+  );
+// ------------------------------------
 // ADMIN: GRANT XP
 // ------------------------------------
 
