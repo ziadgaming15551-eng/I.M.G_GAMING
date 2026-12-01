@@ -7,6 +7,7 @@
 const crypto = require('node:crypto');
 const functionsV1 = require('firebase-functions/v1');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const catalog = require('./achievement-catalog.json');
@@ -75,6 +76,50 @@ const achievementReceiptRef = (uid, id) =>
     .collection('items')
     .doc(id);
 
+const achievementQueueRef = (uid, eventId) => {
+  const key = crypto.createHash('sha256')
+    .update(`${uid}:${eventId}`)
+    .digest('hex');
+
+  return db.collection('achievementEventQueue').doc(key);
+};
+
+function queueAchievementEvent(
+  transaction,
+  uid,
+  eventName,
+  payload
+) {
+  const eventId = String(payload?.eventId || '');
+
+  if (!/^[A-Za-z0-9_-]{1,180}$/.test(eventId)) {
+    throw new HttpsError(
+      'invalid-argument',
+      'Invalid queued achievement event ID.'
+    );
+  }
+
+  transaction.set(
+    achievementQueueRef(uid, eventId),
+    {
+      uid,
+      eventName,
+      payload,
+      createdAt: FieldValue.serverTimestamp()
+    },
+    { merge: true }
+  );
+}
+
+function derivedEventId(prefix, eventId) {
+  const digest = crypto.createHash('sha256')
+    .update(String(eventId))
+    .digest('hex')
+    .slice(0, 40);
+
+  return `${prefix}-${digest}`;
+}
+
 // ------------------------------------
 // GENERAL HELPERS
 // ------------------------------------
@@ -125,7 +170,11 @@ function dayDifference(previous, current) {
 }
 
 function activeBoost(boost, now = Date.now()) {
-  if (!boost || !boost.expiresAt) {
+  if (
+    !boost ||
+    boost.multiplier !== 2 ||
+    !boost.expiresAt
+  ) {
     return false;
   }
 
@@ -348,9 +397,7 @@ async function verifyAdmin(uid) {
       'Admin access required.'
     );
   }
-}
-
-// ------------------------------------
+}// ------------------------------------
 // ACHIEVEMENT ENGINE
 // ------------------------------------
 
@@ -625,6 +672,38 @@ async function awardAchievementEvent(
         );
       }
 
+      if (
+        unlocked > 0 &&
+        eventName !== 'achievements_completed'
+      ) {
+        queueAchievementEvent(
+          transaction,
+          uid,
+          'achievements_completed',
+          {
+            eventId: derivedEventId('meta', eventId),
+            amount: unlocked,
+            value: unlocked
+          }
+        );
+      }
+
+      if (
+        (xpResult.levelsGained || 0) > 0 &&
+        eventName !== 'player_level'
+      ) {
+        queueAchievementEvent(
+          transaction,
+          uid,
+          'player_level',
+          {
+            eventId: derivedEventId('level', eventId),
+            amount: 1,
+            value: xpResult.level
+          }
+        );
+      }
+
       transaction.create(
         receipt,
         {
@@ -648,390 +727,8 @@ async function awardAchievementEvent(
     }
   );
 
-  if (result.duplicate) {
-    return result;
-  }
-
-  if (
-    result.unlocked > 0 &&
-    eventName !== 'achievements_completed'
-  ) {
-    await awardAchievementEvent(
-      uid,
-      'achievements_completed',
-      {
-        eventId: `meta-${eventId}`,
-        amount: result.unlocked,
-        value: result.unlocked
-      }
-    );
-  }
-
-  if (
-    result.levelsGained > 0 &&
-    eventName !== 'player_level'
-  ) {
-    await awardAchievementEvent(
-      uid,
-      'player_level',
-      {
-        eventId: `level-${eventId}-${result.level}`,
-        amount: 1,
-        value: result.level
-      }
-    );
-  }
-
   return result;
-}
-
-// ------------------------------------
-// PLAYER CREATION
-// ------------------------------------
-
-exports.createPlayerProfile =
-  functionsV1
-    .region(REGION)
-    .auth
-    .user()
-    .onCreate(async (user) => {
-      const uid = user.uid;
-
-      const displayName =
-        String(user.displayName || 'Player')
-          .trim()
-          .slice(0, 24) || 'Player';
-
-      const pRef = playerRef(uid);
-
-      await db.runTransaction(
-        async (transaction) => {
-          const existing =
-            await transaction.get(pRef);
-
-          if (existing.exists) {
-            return;
-          }
-
-          const player = {
-            uid,
-            displayName,
-            avatarId: 'default',
-
-            level: 1,
-            xp: 0,
-            totalXp: 0,
-            xpToNextLevel: 100,
-
-            coins: 0,
-            achievementsCompleted: 0,
-
-            attendanceStreak: 0,
-            lastAttendanceDay: null,
-
-            activeXpBoost: null,
-            activeCoinsBoost: null,
-
-            title: null,
-            exclusiveFrame: null,
-
-            createdAt: FieldValue.serverTimestamp(),
-            updatedAt: FieldValue.serverTimestamp()
-          };
-
-          transaction.create(pRef, player);
-
-          addPublicRankingWrites(
-            transaction,
-            uid,
-            player
-          );
-        }
-      );
-
-      await awardAchievementEvent(
-        uid,
-        'site_login',
-        {
-          eventId: `account-created-${uid}`,
-          amount: 1,
-          value: 1
-        }
-      );
-    });
-
-// ------------------------------------
-// UPDATE PLAYER PROFILE
-// ------------------------------------
-
-exports.updatePlayerProfile =
-  onCall({ region: REGION }, async (request) => {
-    const uid = requireAuth(request);
-
-    const displayName =
-      String(request.data?.displayName || '').trim();
-
-    const avatarId =
-      String(request.data?.avatarId || 'default').trim();
-
-    if (
-      displayName.length < 2 ||
-      displayName.length > 24
-    ) {
-      throw new HttpsError(
-        'invalid-argument',
-        'Display name must be 2–24 characters.'
-      );
-    }
-
-    if (!/^(default|avatar_[0-9]{2})$/.test(avatarId)) {
-      throw new HttpsError(
-        'invalid-argument',
-        'Invalid avatar ID.'
-      );
-    }
-
-    const pRef = playerRef(uid);
-
-    await db.runTransaction(
-      async (transaction) => {
-        const snapshot =
-          await transaction.get(pRef);
-
-        if (!snapshot.exists) {
-          throw new HttpsError(
-            'failed-precondition',
-            'Player profile is missing.'
-          );
-        }
-
-        const player = snapshot.data();
-
-        transaction.update(
-          pRef,
-          {
-            displayName,
-            avatarId,
-            updatedAt: FieldValue.serverTimestamp()
-          }
-        );
-
-        addPublicRankingWrites(
-          transaction,
-          uid,
-          player,
-          { displayName, avatarId }
-        );
-      }
-    );
-
-    const suffix =
-      crypto.randomBytes(6).toString('hex');
-
-    await Promise.all([
-      awardAchievementEvent(
-        uid,
-        'display_name_set',
-        {
-          eventId: `name-${suffix}`,
-          amount: 1,
-          value: 1
-        }
-      ),
-
-      awardAchievementEvent(
-        uid,
-        'avatar_equipped',
-        {
-          eventId: `avatar-${suffix}`,
-          amount: 1,
-          value: 1
-        }
-      ),
-
-      awardAchievementEvent(
-        uid,
-        'profile_completed',
-        {
-          eventId: `profile-${suffix}`,
-          amount: 1,
-          value: 1
-        }
-      )
-    ]);
-
-    return {
-      success: true,
-      displayName,
-      avatarId
-    };
-  });
-
-// ------------------------------------
-// DAILY ATTENDANCE
-// 50 coins daily + 500 on every 7th day
-// ------------------------------------
-
-exports.dailyCheckIn =
-  onCall({ region: REGION }, async (request) => {
-    const uid = requireAuth(request);
-
-    const today = egyptDate();
-    const pRef = playerRef(uid);
-
-    const attendanceRef =
-      db.collection('attendance')
-        .doc(uid)
-        .collection('days')
-        .doc(today);
-
-    const transactionRef =
-      db.collection('transactions')
-        .doc(uid)
-        .collection('items')
-        .doc(`attendance-${today}`);
-
-    const result = await db.runTransaction(
-      async (transaction) => {
-        const [attendanceSnap, playerSnap] =
-          await Promise.all([
-            transaction.get(attendanceRef),
-            transaction.get(pRef)
-          ]);
-
-        if (!playerSnap.exists) {
-          throw new HttpsError(
-            'failed-precondition',
-            'Player profile is missing.'
-          );
-        }
-
-        if (attendanceSnap.exists) {
-          const previous = attendanceSnap.data();
-
-          return {
-            success: true,
-            alreadyCheckedIn: true,
-            streak: previous.streak,
-            dailyReward: previous.dailyReward,
-            weeklyReward: previous.weeklyReward,
-            totalReward: previous.totalReward
-          };
-        }
-
-        const player = playerSnap.data();
-
-        const streak =
-          player.lastAttendanceDay &&
-          dayDifference(
-            player.lastAttendanceDay,
-            today
-          ) === 1
-            ? (player.attendanceStreak || 0) + 1
-            : 1;
-
-        const dailyReward = DAILY_COINS;
-
-        const weeklyReward =
-          streak % 7 === 0
-            ? WEEKLY_STREAK_BONUS
-            : 0;
-
-        const baseReward =
-          dailyReward + weeklyReward;
-
-        const totalReward =
-          grantCoinsInTransaction(
-            player,
-            baseReward
-          );
-
-        transaction.update(
-          pRef,
-          {
-            coins:
-              (player.coins || 0) + totalReward,
-
-            attendanceStreak: streak,
-            lastAttendanceDay: today,
-
-            updatedAt: FieldValue.serverTimestamp()
-          }
-        );
-
-        transaction.create(
-          attendanceRef,
-          {
-            uid,
-            date: today,
-            streak,
-            dailyReward,
-            weeklyReward,
-            totalReward,
-            createdAt: FieldValue.serverTimestamp()
-          }
-        );
-
-        transaction.create(
-          transactionRef,
-          {
-            type: 'attendance',
-            amount: totalReward,
-            dailyReward,
-            weeklyReward,
-            createdAt: FieldValue.serverTimestamp()
-          }
-        );
-
-        return {
-          success: true,
-          alreadyCheckedIn: false,
-          streak,
-          dailyReward,
-          weeklyReward,
-          totalReward
-        };
-      }
-    );
-
-    if (!result.alreadyCheckedIn) {
-      await Promise.all([
-        awardAchievementEvent(
-          uid,
-          'daily_checkin',
-          {
-            eventId: `checkin-${today}`,
-            amount: 1,
-            value: 1
-          }
-        ),
-
-        awardAchievementEvent(
-          uid,
-          'attendance_streak',
-          {
-            eventId: `streak-${today}`,
-            amount: 1,
-            value: result.streak
-          }
-        ),
-
-        awardAchievementEvent(
-          uid,
-          'coins_earned',
-          {
-            eventId: `attendance-coins-${today}`,
-            amount: result.totalReward,
-            value: result.totalReward
-          }
-        )
-      ]);
-    }
-
-    return result;
-  });
-
-// ------------------------------------
+}// ------------------------------------
 // ADMIN: GRANT XP
 // ------------------------------------
 
@@ -1057,6 +754,9 @@ exports.adminGrantXp =
       'XP amount'
     );
 
+    const grantEventId =
+      `admin-level-${crypto.randomBytes(12).toString('hex')}`;
+
     const result = await db.runTransaction(
       async (transaction) => {
         const snapshot =
@@ -1069,27 +769,29 @@ exports.adminGrantXp =
           );
         }
 
-        return grantXpInTransaction(
+        const grantResult = grantXpInTransaction(
           transaction,
           uid,
           snapshot.data(),
           amount
         );
+
+        if (grantResult.levelsGained > 0) {
+          queueAchievementEvent(
+            transaction,
+            uid,
+            'player_level',
+            {
+              eventId: grantEventId,
+              amount: 1,
+              value: grantResult.level
+            }
+          );
+        }
+
+        return grantResult;
       }
     );
-
-    if (result.levelsGained > 0) {
-      await awardAchievementEvent(
-        uid,
-        'player_level',
-        {
-          eventId:
-            `admin-level-${crypto.randomBytes(8).toString('hex')}`,
-          amount: 1,
-          value: result.level
-        }
-      );
-    }
 
     return {
       success: true,
@@ -1159,6 +861,19 @@ async function activateBoost(
         );
       }
 
+      if (
+        item.multiplier !== 2 ||
+        (
+          expectedType === 'xp_boost' &&
+          (player.level || 1) >= MAX_LEVEL
+        )
+      ) {
+        throw new HttpsError(
+          'failed-precondition',
+          'This boost cannot be activated.'
+        );
+      }
+
       const durationMinutes =
         Number(
           item.durationMinutes ||
@@ -1207,6 +922,19 @@ async function activateBoost(
         }
       );
 
+      if (expectedType === 'xp_boost') {
+        queueAchievementEvent(
+          transaction,
+          uid,
+          'xp_boost_activated',
+          {
+            eventId: `boost-${boostId}`,
+            amount: 1,
+            value: 1
+          }
+        );
+      }
+
       return {
         success: true,
         type: expectedType,
@@ -1216,18 +944,6 @@ async function activateBoost(
       };
     }
   );
-
-  if (expectedType === 'xp_boost') {
-    await awardAchievementEvent(
-      uid,
-      'xp_boost_activated',
-      {
-        eventId: `boost-${boostId}`,
-        amount: 1,
-        value: 1
-      }
-    );
-  }
 
   return result;
 }
@@ -1252,9 +968,7 @@ exports.activateCoinsBoost =
       request.data?.boostId,
       'coins_boost'
     );
-  });
-
-// ------------------------------------
+  });// ------------------------------------
 // ADMIN: CREATE ONE-TIME REDEEM CODE
 // ------------------------------------
 
@@ -1481,6 +1195,19 @@ exports.redeemStoreCode =
         usedAt: now
       });
 
+      if (code.type === 'coins' && actualAmount > 0) {
+        queueAchievementEvent(
+          transaction,
+          uid,
+          'coins_earned',
+          {
+            eventId: `redeem-coins-${hash}`,
+            amount: actualAmount,
+            value: actualAmount
+          }
+        );
+      }
+
       return {
         success: true,
         rewardType: code.type,
@@ -1489,16 +1216,9 @@ exports.redeemStoreCode =
       };
     });
 
-    if (result.rewardType === 'coins') {
-      await awardAchievementEvent(uid, 'coins_earned', {
-        eventId: `redeem-coins-${hash}`,
-        amount: result.actualAmount,
-        value: result.actualAmount
-      });
-    }
-
     return result;
   });
+
 // ------------------------------------
 // GET ACHIEVEMENT CATALOG
 // ------------------------------------
