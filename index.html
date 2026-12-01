@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -6,8 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1020">
 <title>I.M.G GAMING</title>
+
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@700;800&display=swap');
+
 :root{--bg:#f4f6fb;--card:#fff;--text:#172033;--muted:#778198;--line:#e2e7f0;--blue:#246bfe}
 [data-theme=dark]{--bg:#080d19;--card:#111a2b;--text:#eef3ff;--muted:#9aa9c2;--line:#26344b}
 *{box-sizing:border-box}
@@ -15,7 +16,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,sans-seri
 button,input{font:inherit}
 button{cursor:pointer}
 .topbar{height:70px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4%;position:sticky;top:0;z-index:10}
-.logo{font:800 21px Orbitron;color:var(--blue);white-space:nowrap}
+.logo{font:800 21px Orbitron;color:var(--blue);white-space:nowrap;text-decoration:none}
 .top-search{flex:1;max-width:430px}
 input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:10px 12px;min-width:0}
 .top-search input{width:100%}
@@ -23,7 +24,8 @@ input{background:var(--bg);color:var(--text);border:1px solid var(--line);border
 button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:11px;padding:9px 13px}
 .primary{background:var(--blue);color:white;border-color:var(--blue);font-weight:800}
 main{max-width:1200px;margin:auto;padding:25px 18px}
-.page{display:none}.page.active{display:block}
+.page{display:none}
+.page.active{display:block}
 .hero{min-height:260px;border-radius:24px;padding:38px;display:flex;align-items:center;background:radial-gradient(circle at 80% 20%,#397cff77,transparent 30%),linear-gradient(115deg,#101a30,#173b72);color:white}
 .hero h1{font-size:clamp(28px,5vw,48px);margin:10px 0}
 .hero p{color:#c6d7f5}
@@ -52,9 +54,16 @@ main{max-width:1200px;margin:auto;padding:25px 18px}
 .achievement h3{margin:0 0 5px;font-size:15px}
 .achievement p{font-size:12px;color:var(--muted);margin:0 0 10px}
 .achievement small{color:var(--muted)}
-.Common{--rarity:#aab3c2}.Uncommon{--rarity:#22a66b}.Rare{--rarity:#9664ec}.Epic{--rarity:#214b9b}.Legendary{--rarity:#d6a52a}
+.Common{--rarity:#aab3c2}
+.Uncommon{--rarity:#22a66b}
+.Rare{--rarity:#9664ec}
+.Epic{--rarity:#214b9b}
+.Legendary{--rarity:#d6a52a}
+.SS{--rarity:#e34b9a}
+.Secret{--rarity:#d6a52a}
 .tabs{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}
-.tabs button{border-radius:25px}.tabs button.selected{background:var(--blue);color:white}
+.tabs button{border-radius:25px}
+.tabs button.selected{background:var(--blue);color:white}
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .form{display:grid;gap:10px;max-width:470px}
 .form input{width:100%}
@@ -73,230 +82,239 @@ main{max-width:1200px;margin:auto;padding:25px 18px}
 .bottom-nav .home-btn{background:var(--blue);color:white;border-radius:15px;padding:9px 16px;margin-top:-20px}
 .toast{display:none;position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#14223a;color:white;padding:11px 18px;border-radius:12px;z-index:30;max-width:90%;text-align:center}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:25px}
+.catalog-item h3{margin:0 0 6px}
+.catalog-item p{font-size:12px;color:var(--muted)}
+.catalog-price{font-weight:800;color:var(--blue)}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){
- .topbar{padding:0 10px;gap:7px;height:62px}
- .logo{font-size:15px}
- .top-search input{font-size:12px;padding:8px}
- .top-actions button{padding:7px}
- .hero{padding:25px;min-height:230px}
- .hero h1{font-size:30px}
- .two-col{grid-template-columns:1fr}
- .bottom-nav{gap:clamp(3px,3vw,13px)}
- .bottom-nav button{font-size:17px}
- .bottom-nav small{font-size:9px}
- .bottom-nav .home-btn{padding:8px 12px}
- .page-title h1{font-size:27px}
+.topbar{padding:0 10px;gap:7px;height:62px}
+.logo{font-size:15px}
+.top-search input{font-size:12px;padding:8px}
+.top-actions button{padding:7px}
+.hero{padding:25px;min-height:230px}
+.hero h1{font-size:30px}
+.two-col{grid-template-columns:1fr}
+.bottom-nav{gap:clamp(3px,3vw,13px)}
+.bottom-nav button{font-size:17px}
+.bottom-nav small{font-size:9px}
+.bottom-nav .home-btn{padding:8px 12px}
+.page-title h1{font-size:27px}
 }
 </style>
 </head>
+
 <body>
 
 <header class="topbar">
- <a class="logo" href="#" onclick="showPage('home');return false">I.M.G GAMING</a>
- <div class="top-search"><input id="globalSearch" placeholder="ابحث عن الألعاب..."></div>
- <div class="top-actions">
-  <button id="themeBtn" title="تغيير المظهر">☾</button>
-  <button id="accountBtn" title="الحساب">♙</button>
- </div>
+<a class="logo" href="#" onclick="showPage('home');return false">I.M.G GAMING</a>
+<div class="top-search"><input id="globalSearch" placeholder="ابحث عن الألعاب..."></div>
+<div class="top-actions">
+<button id="themeBtn" title="تغيير المظهر">☾</button>
+<button id="accountBtn" title="الحساب">♙</button>
+</div>
 </header>
 
 <main>
 
-<!-- HOME -->
 <section class="page active" id="page-home">
- <div class="hero">
-  <div>
-   <span class="eyebrow">INTERACTIVE · MULTIPLIER · GAMES</span>
-   <h1>عالمك. ألعابك. إنجازاتك.</h1>
-   <p>العب واجمع النقاط وارفع مستواك واصنع اسمك في I.M.G GAMING.</p>
-   <button class="primary" data-page="games">استكشف الألعاب</button>
-  </div>
- </div>
+<div class="hero">
+<div>
+<span class="eyebrow">INTERACTIVE · MULTIPLIER · GAMES</span>
+<h1>عالمك. ألعابك. إنجازاتك.</h1>
+<p>العب واجمع النقاط وارفع مستواك واصنع اسمك في I.M.G GAMING.</p>
+<button class="primary" data-page="games">استكشف الألعاب</button>
+</div>
+</div>
 
- <div class="heading"><span class="eyebrow">PLAYER DASHBOARD</span><h2>لوحة اللاعب</h2></div>
- <div class="grid">
-  <article class="card">
-   <span class="stat-label">المستوى</span>
-   <strong class="stat-value" id="homeLevel">1</strong>
-   <small class="muted" id="homeXp">0 / 100 XP</small>
-   <div class="bar"><i id="homeXpBar"></i></div>
-  </article>
-  <article class="card">
-   <span class="stat-label">رصيد العملات</span>
-   <strong class="stat-value" id="homeCoins">0 🪙</strong>
-   <small class="muted">عملات I.M.G</small>
-  </article>
-  <article class="card">
-   <span class="stat-label">الإنجازات</span>
-   <strong class="stat-value" id="homeAchievements">0/150</strong>
-   <small class="muted" id="homeAchPercent">0% مكتمل</small>
-   <div class="bar"><i id="homeAchBar"></i></div>
-  </article>
-  <article class="card">
-   <span class="stat-label">سلسلة الحضور</span>
-   <strong class="stat-value" id="homeStreak">0 🔥</strong>
-   <button class="primary" id="checkinBtn">تسجيل الحضور</button>
-  </article>
- </div>
+<div class="heading"><span class="eyebrow">PLAYER DASHBOARD</span><h2>لوحة اللاعب</h2></div>
+<div class="grid">
+<article class="card">
+<span class="stat-label">المستوى</span>
+<strong class="stat-value" id="homeLevel">1</strong>
+<small class="muted" id="homeXp">0 / 100 XP</small>
+<div class="bar"><i id="homeXpBar"></i></div>
+</article>
+<article class="card">
+<span class="stat-label">رصيد العملات</span>
+<strong class="stat-value" id="homeCoins">0 🪙</strong>
+<small class="muted">عملات I.M.G</small>
+</article>
+<article class="card">
+<span class="stat-label">الإنجازات</span>
+<strong class="stat-value" id="homeAchievements">0/150</strong>
+<small class="muted" id="homeAchPercent">0% مكتمل</small>
+<div class="bar"><i id="homeAchBar"></i></div>
+</article>
+<article class="card">
+<span class="stat-label">سلسلة الحضور</span>
+<strong class="stat-value" id="homeStreak">0 🔥</strong>
+<button class="primary" id="checkinBtn">تسجيل الحضور</button>
+</article>
+</div>
 
- <div class="heading"><span class="eyebrow">FEATURED GAMES</span><h2>ألعاب مميزة</h2></div>
- <div class="grid" id="homeGames"></div>
+<div class="heading"><span class="eyebrow">FEATURED GAMES</span><h2>ألعاب مميزة</h2></div>
+<div class="grid" id="homeGames"></div>
 
- <div class="heading"><span class="eyebrow">GLOBAL RANKING</span><h2>أفضل اللاعبين</h2></div>
- <div class="card" id="leaderboard"><p class="muted">سجّل الدخول لعرض لوحة الصدارة.</p></div>
+<div class="heading"><span class="eyebrow">GLOBAL RANKING</span><h2>أفضل اللاعبين</h2></div>
+<div class="card" id="leaderboard"><p class="muted">سجّل الدخول لعرض لوحة الصدارة.</p></div>
 
- <div class="heading"><span class="eyebrow">COMMUNITY</span><h2>إحصائيات اللاعبين</h2></div>
- <div class="grid">
-  <div class="card"><span class="muted">اللاعبون المسجلون</span><strong class="stat-value" id="playersCount">—</strong></div>
-  <div class="card"><span class="muted">إنجازاتك المكتملة</span><strong class="stat-value" id="homeCompleted">0</strong></div>
+<div class="heading"><span class="eyebrow">COMMUNITY</span><h2>إحصائيات اللاعبين</h2></div>
+<div class="grid">
+<div class="card"><span class="muted">اللاعبون المسجلون</span><strong class="stat-value" id="playersCount">—</strong></div>
+<div class="card"><span class="muted">إنجازاتك المكتملة</span><strong class="stat-value" id="homeCompleted">0</strong></div>
 </div>
 <div class="heading">
- <button class="primary" data-page="progress">عرض تقدمي MY PROGRESS</button>
+<button class="primary" data-page="progress">عرض تقدمي MY PROGRESS</button>
 </div>
 </section>
 
-<!-- GAMES -->
 <section class="page" id="page-games">
- <div class="page-title"><span class="eyebrow">GAME LIBRARY</span><h1>مكتبة الألعاب</h1><p>اختار لعبتك وابدأ التحدي.</p></div>
- <div class="filters">
-  <input id="gamesFilter" placeholder="ابحث باسم اللعبة أو النوع">
-  <select id="categoryFilter">
-   <option value="all">كل التصنيفات</option>
-   <option value="استراتيجية">استراتيجية</option>
-   <option value="مغامرات">مغامرات</option>
-   <option value="قتال">قتال</option>
-   <option value="سباقات">سباقات</option>
-  </select>
- </div>
- <div class="grid" id="gamesGrid"></div>
+<div class="page-title"><span class="eyebrow">GAME LIBRARY</span><h1>مكتبة الألعاب</h1><p>اختار لعبتك وابدأ التحدي.</p></div>
+<div class="filters">
+<input id="gamesFilter" placeholder="ابحث باسم اللعبة أو النوع">
+<select id="categoryFilter">
+<option value="all">كل التصنيفات</option>
+<option value="استراتيجية">استراتيجية</option>
+<option value="مغامرات">مغامرات</option>
+<option value="قتال">قتال</option>
+<option value="سباقات">سباقات</option>
+</select>
+</div>
+<div class="grid" id="gamesGrid"></div>
 </section>
 
-<!-- ACHIEVEMENTS -->
 <section class="page" id="page-achievements">
- <div class="page-title"><span class="eyebrow">YOUR TROPHY ROOM</span><h1>الإنجازات</h1><p>150 إنجازًا ثابتًا من Common إلى Legendary.</p></div>
- <div class="card">
-  <strong id="achCount">0 / 150</strong>
-  <div class="bar"><i id="achBar"></i></div>
-  <p class="muted" id="achPercent">0%</p>
- </div>
- <div class="tabs" id="rarityTabs">
-  <button class="selected" data-rarity="all">الكل</button>
-  <button data-rarity="Common">Common</button>
-  <button data-rarity="Uncommon">Uncommon</button>
-  <button data-rarity="Rare">Rare</button>
-  <button data-rarity="Epic">Epic</button>
-  <button data-rarity="Legendary">Legendary</button>
- </div>
- <div class="grid" id="achievementGrid"><div class="card empty">سجّل الدخول لعرض الإنجازات.</div></div>
+<div class="page-title"><span class="eyebrow">YOUR TROPHY ROOM</span><h1>الإنجازات</h1><p>150 إنجازًا ثابتًا من Common إلى Legendary.</p></div>
+<div class="card">
+<strong id="achCount">0 / 150</strong>
+<div class="bar"><i id="achBar"></i></div>
+<p class="muted" id="achPercent">0%</p>
+</div>
+<div class="tabs" id="rarityTabs">
+<button class="selected" data-rarity="all">الكل</button>
+<button data-rarity="Common">Common</button>
+<button data-rarity="Uncommon">Uncommon</button>
+<button data-rarity="Rare">Rare</button>
+<button data-rarity="Epic">Epic</button>
+<button data-rarity="Legendary">Legendary</button>
+</div>
+<div class="grid" id="achievementGrid"><div class="card empty">سجّل الدخول لعرض الإنجازات.</div></div>
 </section>
 
-<!-- STORE -->
 <section class="page" id="page-store">
- <div class="page-title"><span class="eyebrow">I.M.G MARKET</span><h1>المتجر</h1><p>استخدم عملاتك واستبدل أكواد المكافآت.</p></div>
- <div class="card"><span class="muted">رصيدك الحالي</span><strong class="stat-value" id="storeCoins">0 🪙</strong></div>
- <div class="two-col">
-  <div class="card">
-   <h3>استبدال كود</h3>
-   <p class="muted">أدخل كود المكافأة الخاص بك.</p>
-   <input id="redeemInput" placeholder="IMG-XXXXXXXXXXXX" style="width:100%">
-   <button id="redeemBtn" class="primary" style="margin-top:10px">استبدال</button>
-   <p id="redeemMessage" class="muted"></p>
-  </div>
-  <div class="card">
-   <h3>عناصر حسابك</h3>
-   <div id="inventoryList" class="muted">سجّل الدخول لعرض العناصر.</div>
-  </div>
- </div>
- <div class="heading"><span class="eyebrow">GAME PASS</span><h2>الخلفيات والاشتراكات</h2></div>
- <div class="card">
-  <p>قسم الخلفيات وGame Pass سيتم تفعيله بعد استكمال نظام الشراء الآمن. لن يتم خصم أي عملات قبل تفعيل النظام.</p>
- </div>
+<div class="page-title"><span class="eyebrow">I.M.G MARKET</span><h1>المتجر</h1><p>استخدم عملاتك واستبدل أكواد المكافآت.</p></div>
+<div class="card"><span class="muted">رصيدك الحالي</span><strong class="stat-value" id="storeCoins">0 🪙</strong></div>
+
+<div class="heading"><span class="eyebrow">STORE CATALOG</span><h2>عناصر المتجر</h2></div>
+<div class="grid" id="storeCatalogGrid"><div class="card empty">جاري تحميل عناصر المتجر...</div></div>
+
+<div class="two-col">
+<div class="card">
+<h3>استبدال كود</h3>
+<p class="muted">أدخل كود المكافأة الخاص بك.</p>
+<input id="redeemInput" placeholder="IMG-XXXXXXXXXXXX" style="width:100%">
+<button id="redeemBtn" class="primary" style="margin-top:10px">استبدال</button>
+<p id="redeemMessage" class="muted"></p>
+</div>
+<div class="card">
+<h3>عناصر حسابك</h3>
+<div id="inventoryList" class="muted">سجّل الدخول لعرض العناصر.</div>
+</div>
+</div>
+
+<div class="heading"><span class="eyebrow">GAME PASS</span><h2>الخلفيات والاشتراكات</h2></div>
+<div class="card">
+<p>عرض عناصر Game Pass هنا لا يعني تفعيل الشراء. لن يتم خصم أي عملات قبل استكمال نظام الشراء الآمن.</p>
+</div>
 </section>
 
-<!-- PROFILE -->
 <section class="page" id="page-profile">
- <div class="page-title"><span class="eyebrow">PLAYER ID</span><h1>ملف اللاعب</h1></div>
- <div class="card profile">
-  <div class="avatar" id="profileAvatar">P</div>
-  <div class="profile-info">
-   <h2 id="profileName">زائر</h2>
-   <p class="muted" id="profileEmail">سجّل الدخول لحفظ تقدمك.</p>
-   <span class="muted" id="profileLevel">LEVEL 1</span>
-  </div>
-  <button id="editProfileBtn" class="hidden">تعديل الاسم</button>
- </div>
- <div class="card">
-  <h2>حساب I.M.G</h2>
-  <p class="muted">سجّل الدخول أو أنشئ حسابًا لحفظ تقدمك.</p>
-  <div class="form" id="authForm">
-   <input id="authName" placeholder="اسم اللاعب (للحساب الجديد)">
-   <input id="authEmail" type="email" placeholder="البريد الإلكتروني">
-   <input id="authPassword" type="password" placeholder="كلمة المرور">
-   <div class="actions">
-    <button id="loginBtn" class="primary">تسجيل الدخول</button>
-    <button id="signupBtn">إنشاء حساب</button>
-    <button id="googleLoginBtn" type="button">
-  تسجيل الدخول باستخدام Google
-    </button>
-   </div>
-  </div>
-  <p id="authMessage" class="muted"></p>
-  <button id="logoutBtn" class="hidden">تسجيل الخروج</button>
- </div>
+<div class="page-title"><span class="eyebrow">PLAYER ID</span><h1>ملف اللاعب</h1></div>
+<div class="card profile">
+<div class="avatar" id="profileAvatar">P</div>
+<div class="profile-info">
+<h2 id="profileName">زائر</h2>
+<p class="muted" id="profileEmail">سجّل الدخول لحفظ تقدمك.</p>
+<span class="muted" id="profileLevel">LEVEL 1</span>
+</div>
+<button id="editProfileBtn" class="hidden">تعديل الاسم</button>
+</div>
+<div class="card">
+<h2>حساب I.M.G</h2>
+<p class="muted">سجّل الدخول أو أنشئ حسابًا لحفظ تقدمك.</p>
+<div class="form" id="authForm">
+<input id="authName" placeholder="اسم اللاعب (للحساب الجديد)">
+<input id="authEmail" type="email" placeholder="البريد الإلكتروني">
+<input id="authPassword" type="password" placeholder="كلمة المرور">
+<div class="actions">
+<button id="loginBtn" class="primary">تسجيل الدخول</button>
+<button id="signupBtn">إنشاء حساب</button>
+<button id="googleLoginBtn" type="button">تسجيل الدخول باستخدام Google</button>
+</div>
+</div>
+<p id="authMessage" class="muted"></p>
+<button id="logoutBtn" class="hidden">تسجيل الخروج</button>
+</div>
 </section>
 
-<!-- MY PROGRESS -->
 <section class="page" id="page-progress">
- <div class="page-title"><span class="eyebrow">PLAYER JOURNEY</span><h1>MY PROGRESS</h1><p>كل تقدمك ومستواك ومكافآتك في مكان واحد.</p></div>
- <div class="grid">
-  <div class="card"><span class="muted">المستوى الحالي</span><strong class="stat-value" id="progressLevel">1</strong></div>
-  <div class="card"><span class="muted">إجمالي XP</span><strong class="stat-value" id="progressTotalXp">0</strong></div>
-  <div class="card"><span class="muted">العملات</span><strong class="stat-value" id="progressCoins">0</strong></div>
- </div>
- <div class="heading"><h2>تقدم المستوى</h2></div>
- <div class="card"><div class="bar"><i id="progressXpBar"></i></div><p id="progressXpText" class="muted">0 XP</p></div>
- <div class="heading"><h2>تقدم الإنجازات</h2></div>
- <div class="card">
-  <strong id="progressAchCount">0 / 150</strong>
-  <div class="bar"><i id="progressAchBar"></i></div>
-  <p id="progressAchPercent" class="muted">0% مكتمل</p>
- </div>
- <div class="heading"><h2>الإنجازات المكتملة</h2></div>
- <div class="card" id="earnedList"><p class="muted">سجّل الدخول لعرض إنجازاتك.</p></div>
- <div class="heading"><h2>المضاعفات المحفوظة</h2></div>
- <div class="card" id="boostList"><p class="muted">لا توجد بيانات بعد.</p></div>
+<div class="page-title"><span class="eyebrow">PLAYER JOURNEY</span><h1>MY PROGRESS</h1><p>كل تقدمك ومستواك ومكافآتك في مكان واحد.</p></div>
+<div class="grid">
+<div class="card"><span class="muted">المستوى الحالي</span><strong class="stat-value" id="progressLevel">1</strong></div>
+<div class="card"><span class="muted">إجمالي XP</span><strong class="stat-value" id="progressTotalXp">0</strong></div>
+<div class="card"><span class="muted">العملات</span><strong class="stat-value" id="progressCoins">0</strong></div>
+</div>
+<div class="heading"><h2>تقدم المستوى</h2></div>
+<div class="card"><div class="bar"><i id="progressXpBar"></i></div><p id="progressXpText" class="muted">0 XP</p></div>
+<div class="heading"><h2>تقدم الإنجازات</h2></div>
+<div class="card">
+<strong id="progressAchCount">0 / 150</strong>
+<div class="bar"><i id="progressAchBar"></i></div>
+<p id="progressAchPercent" class="muted">0% مكتمل</p>
+</div>
+<div class="heading"><h2>الإنجازات المكتملة</h2></div>
+<div class="card" id="earnedList"><p class="muted">سجّل الدخول لعرض إنجازاتك.</p></div>
+<div class="heading"><h2>المضاعفات المحفوظة</h2></div>
+<div class="card" id="boostList"><p class="muted">لا توجد بيانات بعد.</p></div>
 </section>
 
 </main>
 
-<!-- ترتيب القائمة ثابت وHOME في المنتصف -->
 <nav class="bottom-nav">
- <button data-page="store">▣<small>المتجر</small></button>
- <button data-page="achievements">🏆<small>الإنجازات</small></button>
- <button data-page="home" class="home-btn active">⌂<small>HOME</small></button>
- <button data-page="games" id="navSearch">⌕<small>بحث</small></button>
- <button data-page="profile">♙<small>حسابي</small></button>
+<button data-page="store">▣<small>المتجر</small></button>
+<button data-page="achievements">🏆<small>الإنجازات</small></button>
+<button data-page="home" class="home-btn active">⌂<small>HOME</small></button>
+<button data-page="games" id="navSearch">⌕<small>بحث</small></button>
+<button data-page="profile">♙<small>حسابي</small></button>
 </nav>
 <div class="toast" id="toast"></div>
 
+<!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
 <script src="firebase-config.js"></script>
 
+<!-- Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="supabase-catalog.js"></script>
+
 <script>
 (() => {
 'use strict';
 
 const $ = id => document.getElementById(id);
+
 const call = (name,data={}) =>
- firebase.app().functions('europe-west1').httpsCallable(name)(data).then(r=>r.data);
+  firebase.app().functions('europe-west1').httpsCallable(name)(data).then(r=>r.data);
 
 let currentUser=null;
 let player=null;
 let catalog=[];
+let gamesCatalog=[];
+let storeCatalog=[];
 let earned=new Set();
 let progress={};
 let inventory=[];
@@ -317,16 +335,27 @@ function toast(message){
  toast.timer=setTimeout(()=>el.style.display='none',2800);
 }
 
+function escapeText(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ }[c]));
+}
+
 function showPage(name){
  document.querySelectorAll('.page').forEach(p=>
   p.classList.toggle('active',p.id==='page-'+name)
  );
- document.querySelectorAll('[data-page]').forEach(b=>
+ document.querySelectorAll('.bottom-nav [data-page]').forEach(b=>
   b.classList.toggle('active',b.dataset.page===name)
  );
  window.scrollTo({top:0,behavior:'smooth'});
  if(name==='achievements')renderAchievements();
  if(name==='games')renderGames();
+ if(name==='store')renderStoreCatalog();
 }
 
 document.querySelectorAll('[data-page]').forEach(button=>{
@@ -361,19 +390,21 @@ if(localStorage.getItem('img-theme')==='dark'){
 }
 
 function gameCard(g){
- return `<article class="card game-card" data-game="${g.name}">
-  <div class="game-art">${g.name}<span class="age">${g.age}</span></div>
-  <div class="game-info"><h3>${g.ar}</h3><p>${g.name} · ${g.category}</p></div>
+ return `<article class="card game-card" data-game="${escapeText(g.name)}">
+  <div class="game-art">${escapeText(g.name)}<span class="age">${escapeText(g.age)}</span></div>
+  <div class="game-info"><h3>${escapeText(g.ar)}</h3><p>${escapeText(g.name)} · ${escapeText(g.category)}</p></div>
  </article>`;
 }
 
 function renderGames(){
  const q=$('gamesFilter').value.trim().toLowerCase();
  const category=$('categoryFilter').value;
+
  const filtered=games.filter(g=>
   (!q||(g.name+' '+g.ar+' '+g.category).toLowerCase().includes(q)) &&
   (category==='all'||g.category===category)
  );
+
  $('gamesGrid').innerHTML=filtered.length
   ?filtered.map(gameCard).join('')
   :'<div class="empty">لا توجد ألعاب مطابقة للبحث.</div>';
@@ -395,13 +426,13 @@ renderGames();
 function updatePlayerUI(){
  if(!player)return;
 
- const level=player.level||1;
- const xp=player.xp||0;
- const needed=player.xpToNextLevel ?? level*100-xp;
- const coins=player.coins||0;
- const completed=player.achievementsCompleted||0;
- const percent=Math.round(completed/150*100);
- const xpPercent=needed+xp>0?xp/(needed+xp)*100:100;
+ const level=Number(player.level)||1;
+ const xp=Number(player.xp)||0;
+ const needed=Number(player.xpToNextLevel ?? Math.max(0,level*100-xp));
+ const coins=Number(player.coins)||0;
+ const completed=earned.size;
+ const percent=Math.min(100,Math.round(completed/150*100));
+ const xpPercent=needed+xp>0?Math.min(100,xp/(needed+xp)*100):100;
 
  $('homeLevel').textContent=level;
  $('homeXp').textContent=xp+' / '+(xp+needed)+' XP';
@@ -427,7 +458,7 @@ function updatePlayerUI(){
  $('achBar').style.width=percent+'%';
  $('achPercent').textContent=percent+'%';
 
- const name=player.displayName||currentUser.displayName||'Player';
+ const name=player.displayName||currentUser?.displayName||'Player';
  $('profileName').textContent=name;
  $('profileAvatar').textContent=name.charAt(0).toUpperCase();
  $('profileLevel').textContent='LEVEL '+level;
@@ -441,7 +472,8 @@ async function loadPlayer(){
 
   if(playerSnap.exists){
    player=playerSnap.data();
-   updatePlayerUI();
+  }else{
+   player={level:1,xp:0,totalXp:0,coins:0,achievementsCompleted:0,attendanceStreak:0};
   }
 
   const [achSnap,progressSnap,inventorySnap]=await Promise.all([
@@ -454,6 +486,8 @@ async function loadPlayer(){
   progress=Object.fromEntries(progressSnap.docs.map(d=>[d.id,d.data()]));
   inventory=inventorySnap.docs.map(d=>({id:d.id,...d.data()}));
 
+  player.achievementsCompleted=earned.size;
+  updatePlayerUI();
   renderAchievements();
   renderEarned();
   renderInventory();
@@ -461,22 +495,72 @@ async function loadPlayer(){
   loadLeaderboard();
 
  }catch(error){
-  console.error(error);
+  console.error('loadPlayer:',error);
   toast('تعذر تحميل بيانات الحساب: '+error.message);
  }
 }
 
-async function loadCatalog(){
- if(!currentUser)return;
+/* تحويل بيانات Supabase إلى نفس الشكل الذي تستخدمه واجهة الإنجازات */
+function normalizeAchievement(row){
+ let condition=row.condition??{};
+ if(typeof condition==='string'){
+  try{condition=JSON.parse(condition)}catch{condition={}}
+ }
+ if(!condition||typeof condition!=='object'||Array.isArray(condition)){
+  condition={};
+ }
 
+ return {
+  id:String(row.achievement_code||row.id),
+  title:row.name||'Achievement',
+  description:row.description||'',
+  rarity:row.rarity||'Common',
+  condition,
+  reward:{
+   xp:Number(row.reward_xp)||0,
+   coins:Number(row.reward_coins)||0
+  }
+ };
+}
+
+async function loadCatalog(){
  try{
-  const result=await call('getAchievementCatalog');
-  catalog=result.achievements||[];
+  const api=window.IMG_CATALOG_API;
+
+  if(!api){
+   throw new Error('ملفات إعداد Supabase أو كتالوج Supabase لم يتم تحميلها.');
+  }
+
+  const [achievementRows,gameRows,storeRows]=await Promise.all([
+   api.getAchievements(earned.size),
+   api.getGames(),
+   api.getStoreItems()
+  ]);
+
+  catalog=(achievementRows||[]).map(normalizeAchievement);
+  gamesCatalog=gameRows||[];
+  storeCatalog=storeRows||[];
+
+  window.IMG_CATALOGS={
+   achievements:catalog,
+   games:gamesCatalog,
+   store:storeCatalog
+  };
+
   renderAchievements();
+  renderEarned();
+  renderStoreCatalog();
+
+  document.dispatchEvent(new CustomEvent('img:catalogs-loaded',{
+   detail:window.IMG_CATALOGS
+  }));
+
  }catch(error){
-  console.error(error);
+  console.error('loadCatalog:',error);
   $('achievementGrid').innerHTML=
-   '<div class="card empty">تعذر تحميل قائمة الإنجازات. تأكد من نشر وظائف Firebase.</div>';
+   '<div class="card empty">تعذر تحميل الإنجازات من Supabase. راجع إعدادات الاتصال والملفات.</div>';
+  $('storeCatalogGrid').innerHTML=
+   '<div class="card empty">تعذر تحميل عناصر المتجر من Supabase.</div>';
  }
 }
 
@@ -495,18 +579,18 @@ function renderAchievements(){
   selectedRarity==='all'||a.rarity===selectedRarity
  );
 
- $('achievementGrid').innerHTML=list.map(a=>{
+ $('achievementGrid').innerHTML=list.length?list.map(a=>{
   const done=earned.has(a.id);
-  const value=progress[a.id]?.progress||0;
-  const target=a.condition?.target||1;
+  const value=Number(progress[a.id]?.progress)||0;
+  const target=Number(a.condition?.target)||1;
 
-  return `<article class="card achievement ${a.rarity}">
-   <h3>${done?'🏆':'🔒'} ${a.title}</h3>
-   <p>${a.description}</p>
-   <small>${a.rarity} · ${done?'مكتمل':Math.min(value,target)+' / '+target}</small>
-   <div class="row"><small>XP +${a.reward?.xp||0}</small><small>🪙 +${a.reward?.coins||0}</small></div>
+  return `<article class="card achievement ${escapeText(a.rarity)}">
+   <h3>${done?'🏆':'🔒'} ${escapeText(a.title)}</h3>
+   <p>${escapeText(a.description)}</p>
+   <small>${escapeText(a.rarity)} · ${done?'مكتمل':Math.min(value,target)+' / '+target}</small>
+   <div class="row"><small>XP +${a.reward.xp}</small><small>🪙 +${a.reward.coins}</small></div>
   </article>`;
- }).join('');
+ }).join(''):'<div class="card empty">لا توجد إنجازات في هذا التصنيف.</div>';
 }
 
 $('rarityTabs').addEventListener('click',e=>{
@@ -521,26 +605,26 @@ $('rarityTabs').addEventListener('click',e=>{
 });
 
 function renderEarned(){
-  const list = Array.from(earned)
-    .map(id => catalog.find(a => a.id === id))
-    .filter(Boolean);
+ const list=Array.from(earned)
+  .map(id=>catalog.find(a=>a.id===id))
+  .filter(Boolean);
 
-  $('earnedList').innerHTML = list.length
-    ? list.map(a => `
-      <div class="row">
-        <b>🏆 ${escapeText(a.title)}</b>
-        <span>${escapeText(a.rarity)}</span>
-      </div>
-    `).join('')
-    : '<p class="muted">لم تفتح أي إنجاز بعد.</p>';
+ $('earnedList').innerHTML=list.length
+  ?list.map(a=>`
+    <div class="row">
+     <b>🏆 ${escapeText(a.title)}</b>
+     <span>${escapeText(a.rarity)}</span>
+    </div>
+   `).join('')
+  :'<p class="muted">لم تفتح أي إنجاز بعد.</p>';
 
-  if (player?.secretAchievementUnlocked) {
-    $('earnedList').innerHTML += `
-      <div class="row">
-        <b>🏆 الإنجاز السري</b>
-        <span>Secret</span>
-      </div>`;
-  }
+ if(player?.secretAchievementUnlocked){
+  $('earnedList').innerHTML+=`
+   <div class="row">
+    <b>🏆 الإنجاز السري</b>
+    <span>Secret</span>
+   </div>`;
+ }
 }
 
 function renderInventory(){
@@ -551,7 +635,7 @@ function renderInventory(){
  $('inventoryList').innerHTML=list.length
   ?list.map(i=>`<div class="row">
     <b>${i.type==='xp_boost'?'مضاعف XP':'مضاعف العملات'}</b>
-    <span>×${i.multiplier||2}</span>
+    <span>×${Number(i.multiplier)||2}</span>
     <span>${i.status==='stored'?'محفوظ':'مستخدم'}</span>
    </div>`).join('')
   :'<p class="muted">لا توجد عناصر حاليًا.</p>';
@@ -565,8 +649,8 @@ function renderBoosts(){
  $('boostList').innerHTML=list.length
   ?list.map(i=>`<div class="row">
    <b>${i.type==='xp_boost'?'مضاعف XP ×2':'مضاعف عملات ×2'}</b>
-   <span>${i.durationMinutes||60} دقيقة</span>
-   <button data-boost="${i.id}" data-type="${i.type}" class="primary">تفعيل</button>
+   <span>${Number(i.durationMinutes)||60} دقيقة</span>
+   <button data-boost="${escapeText(i.id)}" data-type="${escapeText(i.type)}" class="primary">تفعيل</button>
   </div>`).join('')
   :'<p class="muted">لا توجد مضاعفات محفوظة.</p>';
 
@@ -583,6 +667,28 @@ function renderBoosts(){
  });
 }
 
+/* عرض عناصر Supabase فقط؛ لا توجد عملية شراء في هذه المرحلة */
+function renderStoreCatalog(){
+ const container=$('storeCatalogGrid');
+ if(!container)return;
+
+ if(!storeCatalog.length){
+  container.innerHTML='<div class="card empty">لا توجد عناصر متجر متاحة حاليًا.</div>';
+  return;
+ }
+
+ container.innerHTML=storeCatalog.map(item=>`
+  <article class="card catalog-item">
+   <h3>${escapeText(item.name||'عنصر')}</h3>
+   <p>${escapeText(item.description||'')}</p>
+   <div class="row">
+    <small>${escapeText(item.rarity||item.item_type||'')}</small>
+    <strong class="catalog-price">${Number(item.price_coins)||0} 🪙</strong>
+   </div>
+  </article>
+ `).join('');
+}
+
 async function loadLeaderboard(){
  if(!currentUser)return;
 
@@ -596,19 +702,14 @@ async function loadLeaderboard(){
     const p=doc.data();
     return `<div class="row">
      <b>#${index+1} ${escapeText(p.displayName||'Player')}</b>
-     <span>LV ${p.level||1}</span>
-     <span>${p.totalXp||0} XP</span>
+     <span>LV ${Number(p.level)||1}</span>
+     <span>${Number(p.totalXp)||0} XP</span>
     </div>`;
    }).join('');
  }catch(error){
+  console.error('loadLeaderboard:',error);
   $('leaderboard').innerHTML='<p class="muted">لوحة الصدارة غير متاحة حاليًا.</p>';
  }
-}
-
-function escapeText(value){
- return String(value).replace(/[&<>"']/g,c=>({
-  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
- }[c]));
 }
 
 async function loadPlayersCount(){
@@ -628,14 +729,16 @@ $('loginBtn').addEventListener('click',async()=>{
   );
  }catch(error){$('authMessage').textContent=error.message}
 });
-$('googleLoginBtn').addEventListener('click', async () => {
-  try {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    await auth.signInWithPopup(provider);
-  } catch (error) {
-    $('authMessage').textContent = error.message;
-  }
+
+$('googleLoginBtn').addEventListener('click',async()=>{
+ try{
+  const provider=new firebase.auth.GoogleAuthProvider();
+  await auth.signInWithPopup(provider);
+ }catch(error){
+  $('authMessage').textContent=error.message;
+ }
 });
+
 $('signupBtn').addEventListener('click',async()=>{
  const name=$('authName').value.trim();
  if(name.length<2){
@@ -656,7 +759,6 @@ $('signupBtn').addEventListener('click',async()=>{
 $('logoutBtn').addEventListener('click',()=>auth.signOut());
 
 $('editProfileBtn').addEventListener('click',async()=>{
-
  const name=prompt('اكتب اسم اللاعب الجديد',player?.displayName||'');
  if(name===null)return;
 
@@ -723,7 +825,19 @@ auth.onAuthStateChanged(async user=>{
 
  if(user){
   $('authMessage').textContent='تم تسجيل الدخول.';
-  await Promise.all([loadPlayer(),loadCatalog()]);
+
+  try{
+   await loadPlayer();
+   await loadCatalog();
+
+   /* إعادة تحديث الواجهة بعد اكتمال تحميل بيانات Firebase وSupabase */
+   updatePlayerUI();
+   renderAchievements();
+   renderEarned();
+  }catch(error){
+   console.error('Account initialization:',error);
+  }
+
  }else{
   player=null;
   catalog=[];
@@ -734,7 +848,14 @@ auth.onAuthStateChanged(async user=>{
   $('profileName').textContent='زائر';
   $('profileAvatar').textContent='P';
   $('profileLevel').textContent='LEVEL 1';
+  $('homeLevel').textContent='1';
+  $('homeCoins').textContent='0 🪙';
+  $('homeAchievements').textContent='0/150';
+  $('homeCompleted').textContent='0';
+  $('homeStreak').textContent='0 🔥';
+  $('storeCoins').textContent='0 🪙';
   $('authMessage').textContent='';
+
   $('leaderboard').innerHTML='<p class="muted">سجّل الدخول لعرض لوحة الصدارة.</p>';
   $('achievementGrid').innerHTML='<div class="card empty">سجّل الدخول لعرض الإنجازات.</div>';
   $('earnedList').innerHTML='<p class="muted">سجّل الدخول لعرض إنجازاتك.</p>';
@@ -743,7 +864,34 @@ auth.onAuthStateChanged(async user=>{
  }
 });
 
+/* تحميل الكتالوجات العامة حتى قبل تسجيل الدخول */
+async function loadPublicCatalogs(){
+ try{
+  const api=window.IMG_CATALOG_API;
+  if(!api)return;
+
+  const [gameRows,storeRows]=await Promise.all([
+   api.getGames(),
+   api.getStoreItems()
+  ]);
+
+  gamesCatalog=gameRows||[];
+  storeCatalog=storeRows||[];
+
+  window.IMG_CATALOGS={
+   ...(window.IMG_CATALOGS||{}),
+   games:gamesCatalog,
+   store:storeCatalog
+  };
+
+  renderStoreCatalog();
+ }catch(error){
+  console.error('Public catalog load:',error);
+ }
+}
+
 loadPlayersCount();
+loadPublicCatalogs();
 
 })();
 </script>
