@@ -1,0 +1,6 @@
+pixel-fps-arena/
+├── package.json
+├── server.js
+└── public/
+    ├── index.html
+    └── game.js
