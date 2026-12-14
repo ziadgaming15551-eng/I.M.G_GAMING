@@ -1,0 +1,126 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const path = require('path');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+app.use(express.static(path.join(__dirname, 'public')));
+
+// خريطة اللعبة (1 = جدار، 0 = مساحة فارغة)
+const MAP = [
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,1,1,0,0,0,0,0,0,1,1,1,0,0,1],
+    [1,0,1,0,0,0,0,1,0,0,0,0,1,0,0,1],
+    [1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1],
+    [1,0,0,0,1,1,0,0,0,0,1,0,0,0,0,1],
+    [1,0,0,0,1,0,0,0,0,0,1,0,1,1,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,1,0,0,0,1,1,1,0,0,0,0,1,0,1],
+    [1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+];
+
+const players = {};
+
+function getRandomSpawn() {
+    let x, y;
+    do {
+        x = Math.floor(Math.random() * (MAP[0].length - 2)) + 1.5;
+        y = Math.floor(Math.random() * (MAP.length - 2)) + 1.5;
+    } while (MAP[Math.floor(y)][Math.floor(x)] === 1);
+    return { x, y };
+}
+
+io.on('connection', (socket) => {
+    const spawn = getRandomSpawn();
+    players[socket.id] = {
+        id: socket.id,
+        x: spawn.x,
+        y: spawn.y,
+        angle: 0,
+        hp: 100,
+        kills: 0,
+        color: `hsl(${Math.floor(Math.random() * 360)}, 75%, 50%)`
+    };
+
+    socket.emit('init', { id: socket.id, map: MAP, players });
+    socket.broadcast.emit('playerJoined', players[socket.id]);
+
+    socket.on('move', (data) => {
+        const p = players[socket.id];
+        if (!p) return;
+        p.x = data.x;
+        p.y = data.y;
+        p.angle = data.angle;
+        socket.broadcast.emit('playerMoved', p);
+    });
+
+    socket.on('shoot', () => {
+        const shooter = players[socket.id];
+        if (!shooter) return;
+
+        // حساب الإصابة باستخدام Ray-Circle Intersection مبسط
+        const sin = Math.sin(shooter.angle);
+        const cos = Math.cos(shooter.angle);
+
+        Object.values(players).forEach((target) => {
+            if (target.id === shooter.id) return;
+
+            const dx = target.x - shooter.x;
+            const dy = target.y - shooter.y;
+            const dist = Math.hypot(dx, dy);
+
+            // التحقق من عدم وجود جدار بين اللاعبين
+            let wallHit = false;
+            for (let d = 0; d < dist; d += 0.2) {
+                const checkX = Math.floor(shooter.x + cos * d);
+                const checkY = Math.floor(shooter.y + sin * d);
+                if (MAP[checkY] && MAP[checkY][checkX] === 1) {
+                    wallHit = true;
+                    break;
+                }
+            }
+
+            if (!wallHit) {
+                // حساب الزاوية بين اتجاه التصويب والهدف
+                const angleToTarget = Math.atan2(dy, dx);
+                let angleDiff = angleToTarget - shooter.angle;
+                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+                // إذا كان الهدف في منتصف الشاشة تقريباً
+                if (Math.abs(angleDiff) < 0.15 / dist) {
+                    target.hp -= 35;
+                    if (target.hp <= 0) {
+                        shooter.kills += 1;
+                        target.hp = 100;
+                        const newSpawn = getRandomSpawn();
+                        target.x = newSpawn.x;
+                        target.y = newSpawn.y;
+                        io.emit('playerKilled', {
+                            killerId: shooter.id,
+                            victimId: target.id,
+                            newPos: newSpawn,
+                            kills: shooter.kills
+                        });
+                    } else {
+                        io.emit('playerHit', { id: target.id, hp: target.hp });
+                    }
+                }
+            }
+        });
+    });
+
+    socket.on('disconnect', () => {
+        delete players[socket.id];
+        io.emit('playerLeft', socket.id);
+    });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
