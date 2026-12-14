@@ -1,0 +1,243 @@
+const socket = io();
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const hpDisplay = document.getElementById('hp');
+const killsDisplay = document.getElementById('kills');
+
+const WIDTH = canvas.width;
+const HEIGHT = canvas.height;
+const FOV = Math.PI / 3; // زاوية الرؤية 60 درجة
+
+let myId = null;
+let map = [];
+let players = {};
+let weaponRecoil = 0;
+let muzzleFlash = 0;
+
+const keys = {};
+
+// التحكم بلوحة المفاتيح والفأرة
+window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'Space') shoot();
+});
+window.addEventListener('keyup', (e) => keys[e.code] = false);
+
+canvas.addEventListener('click', () => {
+    if (document.pointerLockElement !== canvas) {
+        canvas.requestPointerLock();
+    } else {
+        shoot();
+    }
+});
+
+document.addEventListener('mousemove', (e) => {
+    if (document.pointerLockElement === canvas && players[myId]) {
+        players[myId].angle += e.movementX * 0.003;
+    }
+});
+
+function shoot() {
+    if (weaponRecoil > 0) return;
+    weaponRecoil = 8;
+    muzzleFlash = 3;
+    socket.emit('shoot');
+}
+
+// استقبال أحداث السيرفر
+socket.on('init', (data) => {
+    myId = data.id;
+    map = data.map;
+    players = data.players;
+    requestAnimationFrame(gameLoop);
+});
+
+socket.on('playerJoined', (player) => { players[player.id] = player; });
+socket.on('playerMoved', (player) => {
+    if (players[player.id]) {
+        players[player.id].x = player.x;
+        players[player.id].y = player.y;
+        players[player.id].angle = player.angle;
+    }
+});
+socket.on('playerHit', (data) => {
+    if (players[data.id]) players[data.id].hp = data.hp;
+    if (data.id === myId) hpDisplay.innerText = data.hp;
+});
+socket.on('playerKilled', (data) => {
+    if (players[data.victimId]) {
+        players[data.victimId].hp = 100;
+        players[data.victimId].x = data.newPos.x;
+        players[data.victimId].y = data.newPos.y;
+    }
+    if (data.victimId === myId) hpDisplay.innerText = 100;
+    if (data.killerId === myId) killsDisplay.innerText = data.kills;
+});
+socket.on('playerLeft', (id) => { delete players[id]; });
+
+// تحديث الحركة والتصادم
+function update() {
+    const me = players[myId];
+    if (!me) return;
+
+    const moveSpeed = 0.05;
+    const rotSpeed = 0.04;
+    let moved = false;
+
+    if (keys['ArrowLeft']) { me.angle -= rotSpeed; moved = true; }
+    if (keys['ArrowRight']) { me.angle += rotSpeed; moved = true; }
+
+    let dx = 0, dy = 0;
+    if (keys['KeyW']) { dx += Math.cos(me.angle) * moveSpeed; dy += Math.sin(me.angle) * moveSpeed; }
+    if (keys['KeyS']) { dx -= Math.cos(me.angle) * moveSpeed; dy -= Math.sin(me.angle) * moveSpeed; }
+    if (keys['KeyA']) { dx += Math.sin(me.angle) * moveSpeed; dy -= Math.cos(me.angle) * moveSpeed; }
+    if (keys['KeyD']) { dx -= Math.sin(me.angle) * moveSpeed; dy += Math.cos(me.angle) * moveSpeed; }
+
+    if (dx !== 0 || dy !== 0) {
+        if (map[Math.floor(me.y)][Math.floor(me.x + dx)] === 0) me.x += dx;
+        if (map[Math.floor(me.y + dy)][Math.floor(me.x)] === 0) me.y += dy;
+        moved = true;
+    }
+
+    if (moved) {
+        socket.emit('move', { x: me.x, y: me.y, angle: me.angle });
+    }
+
+    if (weaponRecoil > 0) weaponRecoil -= 0.8;
+    if (muzzleFlash > 0) muzzleFlash--;
+}
+
+// رسم المشهد ثلاثي الأبعاد (Raycasting)
+function render() {
+    const me = players[myId];
+    if (!me) return;
+
+    // 1. رسم السقف والأرضية
+    ctx.fillStyle = '#1a1a2e'; // سقف
+    ctx.fillRect(0, 0, WIDTH, HEIGHT / 2);
+    ctx.fillStyle = '#2e2e2e'; // أرضية
+    ctx.fillRect(0, HEIGHT / 2, WIDTH, HEIGHT / 2);
+
+    const zBuffer = new Array(WIDTH);
+
+    // 2. إرسال الأشعة لرسم الجدران
+    for (let x = 0; x < WIDTH; x++) {
+        const rayAngle = (me.angle - FOV / 2) + (x / WIDTH) * FOV;
+        const eyeX = Math.cos(rayAngle);
+        const eyeY = Math.sin(rayAngle);
+
+        let distanceToWall = 0;
+        let hitWall = false;
+        let boundary = false;
+
+        while (!hitWall && distanceToWall < 20) {
+            distanceToWall += 0.05;
+            const testX = Math.floor(me.x + eyeX * distanceToWall);
+            const testY = Math.floor(me.y + eyeY * distanceToWall);
+
+            if (testX < 0 || testX >= map[0].length || testY < 0 || testY >= map.length) {
+                hitWall = true;
+                distanceToWall = 20;
+            } else if (map[testY][testX] === 1) {
+                hitWall = true;
+                // تحديد حواف البيكسل لإعطاء عمق بصري
+                const blockMidX = testX + 0.5;
+                const blockMidY = testY + 0.5;
+                const testPointX = me.x + eyeX * distanceToWall;
+                const testPointY = me.y + eyeY * distanceToWall;
+                const testAngle = Math.atan2(testPointY - blockMidY, testPointX - blockMidX);
+                if (Math.abs(Math.cos(testAngle)) > 0.95 && Math.abs(Math.sin(testAngle)) > 0.95) boundary = true;
+            }
+        }
+
+        // تصحيح تأثير عين السمكة (Fisheye)
+        const correctedDist = distanceToWall * Math.cos(rayAngle - me.angle);
+        zBuffer[x] = correctedDist;
+
+        const wallHeight = Math.floor(HEIGHT / correctedDist);
+        const ceiling = (HEIGHT / 2) - wallHeight / 2;
+
+        // تظليل الجدران حسب المسافة
+        const shade = Math.max(30, 220 - correctedDist * 14);
+        ctx.fillStyle = boundary ? '#000' : `rgb(${shade * 0.4}, ${shade * 0.6}, ${shade})`;
+        ctx.fillRect(x, ceiling, 1, wallHeight);
+    }
+
+    // 3. رسم اللاعبين الآخرين (Sprites)
+    const otherPlayers = Object.values(players)
+        .filter(p => p.id !== myId)
+        .map(p => ({ ...p, dist: Math.hypot(p.x - me.x, p.y - me.y) }))
+        .sort((a, b) => b.dist - a.dist); // الرسم من الأبعد للأقرب
+
+    otherPlayers.forEach(p => {
+        const dx = p.x - me.x;
+        const dy = p.y - me.y;
+        let spriteAngle = Math.atan2(dy, dx) - me.angle;
+        while (spriteAngle > Math.PI) spriteAngle -= Math.PI * 2;
+        while (spriteAngle < -Math.PI) spriteAngle += Math.PI * 2;
+
+        if (Math.abs(spriteAngle) < FOV / 1.5) {
+            const screenX = (0.5 * (spriteAngle / (FOV / 2)) + 0.5) * WIDTH;
+            const spriteHeight = Math.floor(HEIGHT / p.dist);
+            const spriteWidth = Math.floor(spriteHeight * 0.6);
+            const top = (HEIGHT / 2) - spriteHeight / 2;
+            const left = Math.floor(screenX - spriteWidth / 2);
+
+            for (let sx = left; sx < left + spriteWidth; sx++) {
+                if (sx >= 0 && sx < WIDTH && zBuffer[sx] > p.dist) {
+                    // رسم جسم اللاعب البيكسلي
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(sx, top + spriteHeight * 0.2, 1, spriteHeight * 0.8);
+                    // رسم الرأس
+                    ctx.fillStyle = '#ffccaa';
+                    ctx.fillRect(sx, top, 1, spriteHeight * 0.2);
+                }
+            }
+        }
+    });
+
+    // 4. رسم السلاح ومؤشر التصويب (Pixel Art)
+    drawWeapon();
+    drawMinimap(me);
+}
+
+function drawWeapon() {
+    const gunX = WIDTH / 2 - 15;
+    const gunY = HEIGHT - 50 + weaponRecoil;
+
+    // وميض إطلاق النار
+    if (muzzleFlash > 0) {
+        ctx.fillStyle = '#ffeb3b';
+        ctx.fillRect(WIDTH / 2 - 12, gunY - 15, 24, 20);
+    }
+
+    // جسم السلاح
+    ctx.fillStyle = '#555';
+    ctx.fillRect(gunX, gunY, 30, 50);
+    ctx.fillStyle = '#222';
+    ctx.fillRect(gunX + 10, gunY - 10, 10, 20);
+
+    // مؤشر التصويب (Crosshair)
+    ctx.fillStyle = '#0f0';
+    ctx.fillRect(WIDTH / 2 - 4, HEIGHT / 2, 8, 1);
+    ctx.fillRect(WIDTH / 2, HEIGHT / 2 - 4, 1, 8);
+}
+
+function drawMinimap(me) {
+    const scale = 3;
+    for (let y = 0; y < map.length; y++) {
+        for (let x = 0; x < map[0].length; x++) {
+            ctx.fillStyle = map[y][x] === 1 ? '#888' : '#000';
+            ctx.fillRect(x * scale + 5, y * scale + 5, scale, scale);
+        }
+    }
+    // موقع اللاعب على الخريطة المصغرة
+    ctx.fillStyle = '#0f0';
+    ctx.fillRect(me.x * scale + 4, me.y * scale + 4, 3, 3);
+}
+
+function gameLoop() {
+    update();
+    render();
+    requestAnimationFrame(gameLoop);
+}
