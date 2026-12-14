@@ -1,0 +1,13 @@
+{
+  "name": "pixel-fps-arena",
+  "version": "1.0.0",
+  "description": "2D Pixel Raycasting Multiplayer FPS",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.2"
+  }
+}
